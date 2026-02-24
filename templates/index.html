@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Image Upload</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.04);
+      padding: 20px;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; }
+    p { margin: 0 0 16px; color: var(--muted); }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      transition: background .2s, border-color .2s;
+      background: #fbfdff;
+    }
+    .dropzone.dragover {
+      background: #eef6ff;
+      border-color: var(--primary);
+    }
+
+    .file-input {
+      display: none;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn.primary {
+      background: var(--primary);
+      color: white;
+      border-color: transparent;
+    }
+    .btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .preview {
+      display: none;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .preview img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .meta { font-size: .9rem; color: var(--muted); margin-top: 8px; }
+    form { display: grid; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card" role="region" aria-label="Image upload form">
+    <h1>Upload an Image</h1>
+    <p>Select a JPG, PNG, or GIF and submit.</p>
+
+    <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data">
+      <div id="dropzone" class="dropzone" tabindex="0" aria-label="Drop image here or browse">
+        <p><strong>Drag & drop</strong> your image here, or</p>
+        <label class="btn" for="file">Browse…</label>
+        <input 
+          id="file"
+          class="file-input"
+          type="file"
+          name="image"
+          accept="image/png, image/jpeg, image/gif"
+          required
+        />
+        <div id="meta" class="meta" aria-live="polite"></div>
+      </div>
+
+      <div id="preview" class="preview" aria-live="polite">
+        <img id="previewImg" alt="Selected image preview" />
+      </div>
+
+      <button id="submitBtn" class="btn primary" type="submit" disabled>Submit</button>
+    </form>
+  </div>
+
+  <script>
+
+    const fileInput = document.getElementById('file');
+    const dropzone = document.getElementById('dropzone');
+    const meta = document.getElementById('meta');
+    const preview = document.getElementById('preview');
+    const previewImg = document.getElementById('previewImg');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function humanSize(bytes) {
+      const units = ['B','KB','MB','GB'];
+      let i = 0; let n = bytes;
+      while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+      return `${n.toFixed(n < 10 ? 1 : 0)} ${units[i]}`;
+    }
+
+    function handleFiles(files) {
+      const file = files && files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        meta.textContent = 'Please choose a valid image file (PNG, JPG, GIF).';
+        preview.style.display = 'none';
+        submitBtn.disabled = true;
+        return;
+      }
+      meta.textContent = `${file.name} • ${humanSize(file.size)}`;
+      const url = URL.createObjectURL(file);
+      previewImg.src = url;
+      preview.style.display = 'block';
+      submitBtn.disabled = false;
+    }
+
+    // Input change
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+    // Drag & drop events
+    ['dragenter','dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave','drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (evt === 'drop') {
+          handleFiles(e.dataTransfer.files);
+          fileInput.files = e.dataTransfer.files;
+        }
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    // Keyboard focus: open file dialog on Enter/Space
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    // Optional: prevent submit without file (extra safety)
+    document.getElementById('uploadForm').addEventListener('submit', (e) => {
+      if (!fileInput.files.length) {
+        e.preventDefault();
+        meta.textContent = 'Please select an image before submitting.';
+      }	  
+	  submitBtn.disabled = true;
+	  submitBtn.textContent = 'AI is processing your image. Please wait...';
+    });
+
+		
+  </script>
+</body>
+</html>
