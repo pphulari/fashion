@@ -35,29 +35,35 @@ def upload_file():
     if file and allowed_file(file.filename):        
         #filepath = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
         #file.save(filepath)
-        #pil_image = Image.open(file.stream)
-        #pil_image = Image.open(filepath)
+        # pil_image = Image.open(file.stream)
+        # #pil_image = Image.open(filepath)
         
-        # Encoded PIL image
+        # # Encoded PIL image
         # buffered = BytesIO()
         # pil_image = pil_image.convert("RGB")
         # pil_image.save(buffered, format="JPEG")
         # base_64_encoded_image = base64.b64encode(buffered.getvalue()).decode("utf-8")
-        ###########################################################################################################
+        ###################################################################################
         
-        folder_path = "output_images"
-        os.makedirs(folder_path, exist_ok=True)  # Create folder if not exists
+        # Folder inside /tmp
+        output_folder = "/tmp/output_images"
+    
+        # Create directory if not exists
+        os.makedirs(output_folder, exist_ok=True)
 
-        # Define file path
-        file_path = os.path.join(folder_path, "image.jpg")
+        file_path = os.path.join(output_folder, file.filename)
+        
+        pil_image = Image.open(file_path)
 
         # Convert and save
         pil_image = pil_image.convert("RGB")
         pil_image.save(file_path, format="JPEG")
-        
         with open(file_path, "rb") as img_file:
             base_64_encoded_image = base64.b64encode(img_file.read()).decode("utf-8")
-        #############################################################################################################
+             
+        
+        ########################################################################################
+        
         
         results = gpt4V_fashion_webapp(base_64_encoded_image)
         data_uri = f"data:image/jpeg;base64,{base_64_encoded_image}"       
