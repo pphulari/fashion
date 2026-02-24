@@ -6,7 +6,7 @@ endpoint = "https://phulari-azoai.openai.azure.com/"
 model_name = "gpt-4.1"
 deployment = "gpt-4.1"
 
-subscription_key = "9KzZ1RHbw44FPf8rj8Ky4ZZfvxo3QavxX7zxSHSCaw7zO2OPuDnxJQQJ99BHACfhMk5XJ3w3AAABACOGmgLw"
+subscription_key = ""
 api_version = "2024-12-01-preview"
 
 client = AzureOpenAI(
